@@ -8,7 +8,7 @@ It is a separate app (own name, storage key, manifest id and cache name). It con
 - Single file: `single/Notes-a-Day-single-file.html` has everything inlined and runs by opening it, but it **cannot be installed and does not work offline** when opened from Google Drive or `file://` (service workers need http(s)).
 
 ## Files
-index.html, style.css, app.js, sw.js (service worker, cache `notesaday-cache-v1`), manifest.webmanifest (id `notesaday-piano-note-reading`), icons/, fonts/ (Noto Music subset, SIL OFL 1.1 license in fonts/OFL.txt), build-single.mjs (makes the single file and zip), tests/.
+index.html, style.css, app.js, sw.js (service worker, cache `notesaday-cache-v2`), manifest.webmanifest (id `notesaday-piano-note-reading`), icons/, fonts/ (Noto Music subset, SIL OFL 1.1 license in fonts/OFL.txt), build-single.mjs (makes the single file and zip), tests/.
 
 ## The 5-new-notes-per-day plan
 Notes are introduced in a fixed order, 5 per day, starting at middle C and moving outward, treble clef first, then bass clef. The 30 notes take 6 days.

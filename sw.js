@@ -1,5 +1,5 @@
 /* Service worker for Notes a Day: offline app shell. Bump CACHE when files change. */
-const CACHE = 'notesaday-cache-v1';
+const CACHE = 'notesaday-cache-v2';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './maskable-512.png', './music-subset.woff'

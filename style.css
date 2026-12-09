@@ -101,3 +101,9 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 .overlay { position: fixed; inset: 0; background: rgba(20,24,40,.55); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 20; }
 .dialog { background: #fff; border-radius: 18px; padding: 20px; width: min(420px, 100%); }
 .dialog h3 { margin: 0 0 6px; }
+
+/* Sarcastic Mode toggle (the button exists in both modes; sarcastic mode only changes wording) */
+.sarc-row { margin-top: 14px; }
+.btn.sarc { background: #fff; color: #5b3a8e; border: 2px dashed #5b3a8e; font-style: italic; min-height: 52px; font-size: 1rem; }
+.btn.sarc.on { background: #5b3a8e; color: #fff; border-style: solid; }
+.card > .btn.sarc { margin-bottom: 10px; }

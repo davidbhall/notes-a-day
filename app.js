@@ -173,7 +173,8 @@ function answer(letter) {
   }
   if (p && s.kind === 'today') checkComplete(s.day);
   saveData();
-  state.answered = { letter: letter, ok: ok, id: id };
+  state.fbNonce = (state.fbNonce || 0) + 1;
+  state.answered = { letter: letter, ok: ok, id: id, nonce: state.fbNonce };
   render();
   if (ok) state.timer = setTimeout(nextCard, 1100);
 }
@@ -261,6 +262,96 @@ function drawStaff(n, color) {
   return svg;
 }
 
+/* ---------- Sarcastic Mode (optional, off by default; stored in data.settings.sarcastic) ---------- */
+function isSarc() { return !!(data.settings && data.settings.sarcastic); }
+const SARC = {
+  title: ['Notes a Day. Obviously.', 'Notes a Day (brace yourself)', 'Oh good, Notes a Day', 'Notes a Day: the notes won\u2019t read themselves'],
+  tagline: ['5 new notes a day. The piano insists.', 'Only 5 new notes today. How generous.', '5 notes a day. Pace yourself, virtuoso.', 'Today\u2019s assignment, from the music police: 5 notes'],
+  streakZero: ['day streak. A bold start.', 'day streak. Fashionably late.', 'day streak. We believe in you. Mostly.', 'day streak. The flame is taking a nap.'],
+  streakOne: ['day streak. Adorable.', 'day streak. Don\u2019t let it go to your head.', 'day streak. A streak in its infancy.'],
+  streakMany: ['days in a row. Look who\u2019s committed.', 'days in a row. The piano is mildly impressed.', 'days in a row. Somebody\u2019s been showing up.', 'days in a row. Okay, okay, bravo.'],
+  streakLbl: ['day streak (allegedly)', 'days in a row of glory', 'day streak. No pressure.', 'consecutive days of trying'],
+  planTitle: ['Today\u2019s to-do list (sigh)', 'Today\u2019s grand agenda', 'What today demands of you', 'Today\u2019s homework. Yes, again.'],
+  newNotesLbl: ['New notes (fresh arrivals)', 'Brand-new notes', 'New notes to befriend'],
+  reviewsLbl: ['Reviews (they\u2019re back)', 'Old notes, returning', 'Reviews. They missed you.'],
+  planSummary: ['Today\u2019s new notes: {list}. Lucky them.', 'Meet today\u2019s new notes: {list}. Try to act surprised.', 'Today\u2019s newcomers: {list}. Applause optional.'],
+  allLearned: ['All 30 notes learned. Show-off. (Kidding. Mostly.)', 'All 30 notes learned. The staff has nothing left to teach you. Almost.', 'All 30 notes learned. Now it\u2019s just reviews forever. Yay?'],
+  doneBanner: ['Today\u2019s goal: done. Go be smug about it.', 'Finished for today. The piano applauds politely.', 'All done. See you tomorrow, maestro.', 'Done! You may now accept your imaginary trophy.'],
+  start: ['Fine, let\u2019s practice', 'Okay, okay, let\u2019s do this', 'Start practicing (if you must)', 'Summon today\u2019s notes'],
+  cont: ['Back to it, I suppose', 'Resume the saga', 'Continue. The notes are waiting.', 'Keep going, maestro'],
+  more: ['More practice? Glutton for punishment.', 'Encore! 10 more cards', 'Practice more (10 cards, lucky you)', 'Fine, 10 more cards'],
+  install: ['Put me on your home screen. I won\u2019t be offended if you don\u2019t.', 'Add to home screen (I\u2019ll behave)'],
+  introTag: ['A WILD NEW NOTE', 'NEW NOTE, DRAMATIC ENTRANCE', 'BEHOLD: A NEW NOTE', 'NEW NOTE ALERT'],
+  introSub: ['{clef} \u00B7 {label} \u00B7 try to remember it', '{clef} \u00B7 {label} \u00B7 commit it to memory, please', '{clef} \u00B7 {label} \u00B7 it\u2019s new, be nice'],
+  hear: ['Hear it (yes, it makes a sound)', '\u25B6  Listen, if you please', '\u25B6  Go on, hear it'],
+  gotIt: ['Obviously I got it. Quiz me.', 'Sure, quiz me', 'Got it. Probably. Quiz me.', 'Fine, quiz me'],
+  kindNew: ['New note (dramatic entrance)', 'New note. Act surprised.', 'A new note'],
+  kindReview: ['Review (we meet again)', 'Review. Old friends.', 'Review: round two'],
+  kindPractice: ['Bonus round', 'Extra practice. Overachiever.', 'Practice (for fun, allegedly)'],
+  question: ['So\u2026 what note is this?', 'What note is this? No peeking.', 'Name that note. Take your time.', 'And this note would be\u2026?', 'Well? What note is this?'],
+  correct: ['Correct! {L}. Look at you.', 'Nailed it. {L}.', 'Yes, {L}. Obviously.', '{L}! Correct. Cue the tiny parade.', 'Correct: {L}. The piano bows.', '{L}. Right! Who knew? (You did.)'],
+  wrong: ['Plot twist: it\u2019s {L}.', 'Not quite. It\u2019s {L}. Happens to the best of us.', 'Bold choice. It\u2019s {L}.', 'So close. The note is {L}.', 'Nope, it\u2019s {L}. We\u2019ll get it next time.'],
+  wrongSub: ['You said {X}. It\u2019ll be back. Like a boomerang with sheet music.', 'You picked {X}. This one will swing by again soon.', 'You said {X}. No hard feelings; it\u2019ll come back for a rematch.'],
+  next: ['Onward', 'Next, please', 'Fine, next', 'Moving on'],
+  homeBtnTop: ['Escape', 'Flee home', 'Home (for now)'],
+  summaryComplete: ['Goal complete! Shocking. Wonderful.', 'Goal complete! Cue the applause.', 'You finished. Somebody get a confetti cannon.', 'Goal complete. The staff salutes you.'],
+  summaryNice: ['Nice work! Don\u2019t let it go to your head.', 'Well, look who practiced.', 'Nice work. Mostly.', 'Not bad. Not bad at all.'],
+  summaryCompleteSub: ['Every new note and review: done. Go brag, gently.', 'You finished today\u2019s new notes and reviews. Impressive, frankly.', 'All of today\u2019s notes handled. Take a bow.'],
+  summaryPartialSub: ['Come back any time to finish. The notes aren\u2019t going anywhere.', 'Today\u2019s plan is still waiting. Patiently. Mostly.', 'Not finished yet. The staff will keep your seat.'],
+  summaryPracticeSub: ['Extra practice done. Overachiever.', 'Bonus round complete. Look at you go.', 'Extra practice: conquered.'],
+  statFirst: ['right first try', 'right on the first try (show-off)', 'first-try wins'],
+  statRevisit: ['notes to revisit', 'notes asking for a rematch', 'notes wanting a do-over'],
+  statStreak: ['day streak', 'day streak (allegedly)', 'days in a row'],
+  statScore: ['first-try score', 'first-try score (fancy)', 'score, first try'],
+  backHome: ['Back to the throne room', 'Return home', 'Fine, back home', 'Back home we go'],
+  progressTitle: ['Behold: your progress', 'Your progress (cue dramatic music)', 'Your progress, in all its glory'],
+  progressSub: ['Notes learned, streak and review levels. Riveting stuff.', 'Everything you\u2019ve learned. Prepare to be impressed.', 'A thrilling tour of your notes'],
+  pStreak: ['day streak', 'day streak (sure)', 'streak'],
+  pBest: ['best streak', 'best streak ever (so far)', 'record streak'],
+  pLearned: ['notes learned', 'notes conquered', 'notes in the bag'],
+  pAcc: ['answers correct', 'answers that were right', 'correct answers'],
+  trebleTitle: ['Treble clef (middle C and up, up, up)', 'Treble clef: the high road', 'Treble clef (middle C and up)'],
+  bassTitle: ['Bass clef (middle C and down, down, down)', 'Bass clef: the low road', 'Bass clef (middle C and down)'],
+  legend: ['Grey = not learned yet \u00B7 yellow = new \u00B7 light green = learning \u00B7 dark green = basically famous. Dashed = next up.', 'Grey: strangers \u00B7 yellow: new friends \u00B7 light green: acquaintances \u00B7 dark green: best friends. Dashed: next in line.', 'Grey = not yet \u00B7 yellow = new \u00B7 light green = getting there \u00B7 dark green = well known. Dashed = you\u2019re up next.'],
+  last14: ['The last 14 days, judged gently', 'Last 14 days (no pressure)', 'Last 14 days: the saga'],
+  last14Fine: ['A day counts when its 5 new notes and its reviews are done. Midnight on this phone is the judge.', 'Finish the 5 new notes and the reviews to earn a green day. The day changes at midnight, because of course it does.'],
+  sound: ['Sound (the musical kind)', 'Sound', 'Sound effects, maestro'],
+  reset: ['Reset all progress (think twice)', 'Reset all progress. Dramatic, but okay.', 'Wipe the slate clean'],
+  savedFine: ['Progress lives only on this phone, in Chrome. No cloud gossip. To install: Chrome menu \u22EE \u2192 Add to Home screen.', 'Saved only on this phone. Your secrets are safe. To install: Chrome menu \u22EE \u2192 Add to Home screen.'],
+  resetTitle: ['Reset all progress? Really?', 'Wipe everything? Bold.', 'Reset all progress?'],
+  resetBody: ['This clears learned notes, streak and history on this phone. Poof.', 'All learned notes, streak and history on this phone: gone. Just checking.', 'Bye-bye learned notes, streak and history on this phone.'],
+  resetYes: ['Yes, wipe it', 'Do it. Poof.', 'Yes, reset it all'],
+  resetNo: ['Never mind, keep my glory', 'Nope, keep it', 'Cancel, I changed my mind'],
+  tabToday: ['Today (sigh)', 'Today, allegedly', 'Today\u2019s ordeal'],
+  tabProgress: ['Progress report', 'The scoreboard', 'Bragging rights'],
+};
+const sarcMemo = {}, sarcLast = {};
+function sarcPick(key, arr, vars) {
+  if (!Array.isArray(arr)) return arr;
+  let i = sarcMemo[key];
+  if (i === undefined) {
+    i = Math.floor(Math.random() * arr.length);
+    if (arr.length > 1 && i === sarcLast[key]) i = (i + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+    sarcLast[key] = i; sarcMemo[key] = i;
+  }
+  let t = arr[i];
+  if (vars) for (const k in vars) t = t.split('{' + k + '}').join(vars[k]);
+  return t;
+}
+// sx(key, normal, vars): normal text unless sarcastic mode is on.
+function sx(key, normal, vars) { return isSarc() ? sarcPick(key, SARC[key.split('#')[0]], vars) : normal; }
+function clearSarcMemo(prefix) { for (const k in sarcMemo) if (!prefix || k.indexOf(prefix) === 0) delete sarcMemo[k]; }
+function sarcButton(id) {
+  return h('button', { class: 'btn sarc' + (isSarc() ? ' on' : ''), id: id, type: 'button', 'aria-pressed': String(isSarc()),
+    text: isSarc() ? 'Fine, be nice again' : 'Be more Sarcastic Mode', onclick: toggleSarc });
+}
+function toggleSarc() {
+  data.settings.sarcastic = !isSarc();
+  clearSarcMemo();
+  saveData();
+  render();
+}
+
 /* ---------- UI helpers ---------- */
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -291,6 +382,9 @@ function render() {
   tabs.hidden = !showTabs;
   document.getElementById('tabToday').classList.toggle('on', state.tab === 'home');
   document.getElementById('tabProgress').classList.toggle('on', state.tab === 'progress');
+  document.getElementById('tabToday').textContent = sx('tabToday', 'Today');
+  document.getElementById('tabProgress').textContent = sx('tabProgress', 'Progress');
+  document.body.classList.toggle('sarc-on', isSarc());
   if (state.screen === 'home') renderHome();
   else if (state.screen === 'progress') renderProgress();
   else if (state.screen === 'intro') renderIntro();
@@ -304,44 +398,45 @@ function clearOverlay() { overlay.hidden = true; overlay.innerHTML = ''; }
 /* ---------- Home ("Today") ---------- */
 function planSummary(p) {
   const notes = p.newIds.map(function (id) { return BY_ID[id]; });
-  if (!notes.length) return 'You have learned all 30 notes. Keep them fresh with reviews.';
+  if (!notes.length) return sx('allLearned', 'You have learned all 30 notes. Keep them fresh with reviews.');
   const ts = notes.filter(function (n) { return n.clef === 'treble'; }), bs = notes.filter(function (n) { return n.clef === 'bass'; });
   const parts = [];
   if (ts.length) parts.push('Treble ' + ts[0].label + (ts.length > 1 ? '\u2013' + ts[ts.length - 1].label : ''));
   if (bs.length) parts.push('Bass ' + bs[0].label + (bs.length > 1 ? '\u2013' + bs[bs.length - 1].label : ''));
-  return 'Today\u2019s new notes: ' + parts.join(' and ');
+  return sx('planSummary', 'Today\u2019s new notes: ' + parts.join(' and '), { list: parts.join(' and ') });
 }
 function renderHome() {
   const p = ensurePlan(), c = counts(p), streak = currentStreak();
   const started = c.newDone + c.revDone > 0;
-  app.appendChild(h('div', { class: 'head' }, [h('h1', { text: 'Notes a Day' }), h('p', { text: '5 new piano notes every day \u00B7 ' + niceDate(todayKey()) })]));
+  app.appendChild(h('div', { class: 'head' }, [h('h1', { text: sx('title', 'Notes a Day') }), h('p', { text: sx('tagline', '5 new piano notes every day') + ' \u00B7 ' + niceDate(todayKey()) })]));
   app.appendChild(h('div', { class: 'card' }, [
     h('div', { class: 'streak' }, [flame(), h('div', {}, [h('div', { class: 'num', id: 'streakNum', text: String(streak) }),
-      h('div', { class: 'lbl', text: streak === 1 ? 'day streak' : 'day streak' })])]),
+      h('div', { class: 'lbl', text: sx(streak === 0 ? 'streakZero' : streak === 1 ? 'streakOne' : 'streakMany', streak === 1 ? 'day streak' : 'day streak', { n: String(streak) }) })])]),
   ]));
   const chips = p.newIds.map(function (id) { return h('span', { class: 'chip' + (p.newDone[id] ? ' done' : ''), text: BY_ID[id].label }); });
   const goalCard = h('div', { class: 'card', id: 'todayCard' }, [
-    h('h2', { text: 'Today\u2019s plan' }),
+    h('h2', { text: sx('planTitle', 'Today\u2019s plan') }),
     h('div', { class: 'goal' }, [
-      h('div', { class: 'row' }, [h('span', { text: 'New notes' }), h('b', { id: 'newProg', text: c.newDone + '/' + c.newTotal })]),
+      h('div', { class: 'row' }, [h('span', { text: sx('newNotesLbl', 'New notes') }), h('b', { id: 'newProg', text: c.newDone + '/' + c.newTotal })]),
       bar(c.newTotal ? c.newDone / c.newTotal : 1),
       h('div', { class: 'chips' }, chips),
     ]),
     h('div', { class: 'goal' }, [
-      h('div', { class: 'row' }, [h('span', { text: 'Reviews' }), h('b', { id: 'revProg', text: c.revDone + '/' + c.revTotal })]),
+      h('div', { class: 'row' }, [h('span', { text: sx('reviewsLbl', 'Reviews') }), h('b', { id: 'revProg', text: c.revDone + '/' + c.revTotal })]),
       bar(c.revTotal ? c.revDone / c.revTotal : 1, 'rev'),
     ]),
     h('p', { class: 'fine', text: planSummary(p) }),
   ]);
+  app.appendChild(h('div', { class: 'sarc-row' }, [sarcButton('sarcBtnHome')]));
   app.appendChild(goalCard);
   const learnedCount = ORDER.filter(function (n) { return isLearned(n.id); }).length;
   if (p.complete) {
-    goalCard.appendChild(h('div', { class: 'complete-banner', id: 'doneBanner', text: 'Today\u2019s goal is done. See you tomorrow!' }));
+    goalCard.appendChild(h('div', { class: 'complete-banner', id: 'doneBanner', text: sx('doneBanner', 'Today\u2019s goal is done. See you tomorrow!') }));
   }
   const actions = h('div', { class: 'card' });
-  if (!p.complete) actions.appendChild(h('button', { class: 'btn accent', id: 'startBtn', type: 'button', text: started ? 'Continue today\u2019s practice' : 'Start today\u2019s practice', onclick: function () { startSession('today'); } }));
-  if (learnedCount > 0) actions.appendChild(h('button', { class: p.complete ? 'btn accent' : 'btn light', id: 'moreBtn', type: 'button', text: 'Practice more (10 cards)', onclick: function () { startSession('practice'); } }));
-  if (state.installEvt) actions.appendChild(h('button', { class: 'btn light small', id: 'installBtn', type: 'button', text: 'Add to home screen', onclick: function () { const e = state.installEvt; state.installEvt = null; e.prompt(); render(); } }));
+  if (!p.complete) actions.appendChild(h('button', { class: 'btn accent', id: 'startBtn', type: 'button', text: started ? sx('cont', 'Continue today\u2019s practice') : sx('start', 'Start today\u2019s practice'), onclick: function () { startSession('today'); } }));
+  if (learnedCount > 0) actions.appendChild(h('button', { class: p.complete ? 'btn accent' : 'btn light', id: 'moreBtn', type: 'button', text: sx('more', 'Practice more (10 cards)'), onclick: function () { startSession('practice'); } }));
+  if (state.installEvt) actions.appendChild(h('button', { class: 'btn light small', id: 'installBtn', type: 'button', text: sx('install', 'Add to home screen'), onclick: function () { const e = state.installEvt; state.installEvt = null; e.prompt(); render(); } }));
   if (actions.childNodes.length) app.appendChild(actions);
 }
 
@@ -351,25 +446,25 @@ function topBar() {
   let meta;
   if (s.kind === 'today' && p) { const c = counts(p); meta = h('div', { class: 'meta' }, ['New ', h('b', { text: c.newDone + '/' + c.newTotal }), ' \u00B7 Reviews ', h('b', { text: c.revDone + '/' + c.revTotal })]); }
   else meta = h('div', { class: 'meta' }, ['Practice ', h('b', { text: s.done + '/' + s.total })]);
-  return h('div', { class: 'ptop' }, [h('button', { class: 'close', id: 'closeBtn', type: 'button', 'aria-label': 'Back to home', text: 'Home', onclick: function () { go('home'); } }), meta]);
+  return h('div', { class: 'ptop' }, [h('button', { class: 'close', id: 'closeBtn', type: 'button', 'aria-label': 'Back to home', text: sx('homeBtnTop', 'Home'), onclick: function () { go('home'); } }), meta]);
 }
 function renderIntro() {
   const n = BY_ID[currentId()];
   app.appendChild(topBar());
-  app.appendChild(h('div', { class: 'kind' }, [h('span', { class: 'newtag', text: 'NEW NOTE' })]));
+  app.appendChild(h('div', { class: 'kind' }, [h('span', { class: 'newtag', text: sx('introTag', 'NEW NOTE') })]));
   app.appendChild(h('div', { class: 'staff-wrap' }, [drawStaff(n)]));
   app.appendChild(h('div', { class: 'intro-name', id: 'introName', text: noteTitle(n) }));
-  app.appendChild(h('p', { class: 'intro-sub', text: clefName(n) + ' \u00B7 ' + n.label }));
-  app.appendChild(h('button', { class: 'btn light', id: 'hearBtn', type: 'button', text: '\u25B6  Hear it', onclick: function () { playNote(n); } }));
-  app.appendChild(h('button', { class: 'btn accent', id: 'gotItBtn', type: 'button', text: 'Got it \u2013 quiz me', onclick: function () { state.introDone[n.id] = true; playNote(n); state.screen = 'card'; render(); } }));
+  app.appendChild(h('p', { class: 'intro-sub', text: sx('introSub', clefName(n) + ' \u00B7 ' + n.label, { clef: clefName(n), label: n.label }) }));
+  app.appendChild(h('button', { class: 'btn light', id: 'hearBtn', type: 'button', text: sx('hear', '\u25B6  Hear it'), onclick: function () { playNote(n); } }));
+  app.appendChild(h('button', { class: 'btn accent', id: 'gotItBtn', type: 'button', text: sx('gotIt', 'Got it \u2013 quiz me'), onclick: function () { state.introDone[n.id] = true; playNote(n); state.screen = 'card'; render(); } }));
 }
 function renderCard() {
   const a = state.answered, n = BY_ID[a ? a.id : currentId()];
   app.appendChild(topBar());
   const s = state.session, p = data.days[s.day];
   const isNew = s.kind === 'today' && p && p.newIds.indexOf(n.id) >= 0;
-  app.appendChild(h('div', { class: 'kind', text: s.kind === 'practice' ? 'Practice' : isNew ? 'New note' : 'Review' }));
-  app.appendChild(h('div', { class: 'q', text: 'What note is this?' }));
+  app.appendChild(h('div', { class: 'kind', text: s.kind === 'practice' ? sx('kindPractice', 'Practice') : isNew ? sx('kindNew', 'New note') : sx('kindReview', 'Review') }));
+  app.appendChild(h('div', { class: 'q', text: sx('question#' + n.id, 'What note is this?') }));
   app.appendChild(h('div', { class: 'staff-wrap' + (a && !a.ok ? ' shake' : ''), id: 'staffWrap' }, [drawStaff(n, a ? (a.ok ? '#1f7a4d' : '#b42318') : null)]));
   const ch = h('div', { class: 'choices', id: 'choices' });
   state.choices.forEach(function (l) {
@@ -381,12 +476,13 @@ function renderCard() {
   app.appendChild(ch);
   if (a) {
     const fb = h('div', { class: 'feedback ' + (a.ok ? 'ok' : 'bad'), id: 'feedback' });
-    if (a.ok) fb.appendChild(h('div', { class: 'msg', text: 'Correct! ' + n.letter }));
+    const fk = '#fb' + a.nonce, fv = { L: n.letter, X: a.letter };
+    if (a.ok) fb.appendChild(h('div', { class: 'msg', text: sx('correct' + fk, 'Correct! ' + n.letter, fv) }));
     else {
-      fb.appendChild(h('div', { class: 'msg', text: 'Not quite \u2013 that note is ' + n.letter }));
-      fb.appendChild(h('div', { class: 'sub', text: 'You said ' + a.letter + '. This one will come back soon.' }));
+      fb.appendChild(h('div', { class: 'msg', text: sx('wrong' + fk, 'Not quite \u2013 that note is ' + n.letter, fv) }));
+      fb.appendChild(h('div', { class: 'sub', text: sx('wrongSub' + fk, 'You said ' + a.letter + '. This one will come back soon.', fv) }));
     }
-    fb.appendChild(h('button', { class: 'btn ' + (a.ok ? 'light' : 'accent') + ' small', id: 'nextBtn', type: 'button', text: 'Next', onclick: nextCard }));
+    fb.appendChild(h('button', { class: 'btn ' + (a.ok ? 'light' : 'accent') + ' small', id: 'nextBtn', type: 'button', text: sx('next#fb' + a.nonce, 'Next'), onclick: nextCard }));
     app.appendChild(fb);
   }
 }
@@ -395,15 +491,15 @@ function renderSummary() {
   const streak = currentStreak();
   const acc = s.answers ? Math.round(100 * s.firstTry / s.total) : 0;
   const box = h('div', { class: 'card summary', id: 'summary' });
-  box.appendChild(h('div', { class: 'big', text: today && p && p.complete ? 'Goal complete!' : 'Nice work!' }));
-  box.appendChild(h('p', { class: 'fine', text: today ? (p && p.complete ? 'You finished today\u2019s new notes and reviews.' : 'Come back any time to finish today\u2019s plan.') : 'Extra practice done.' }));
+  box.appendChild(h('div', { class: 'big', text: today && p && p.complete ? sx('summaryComplete', 'Goal complete!') : sx('summaryNice', 'Nice work!') }));
+  box.appendChild(h('p', { class: 'fine', text: today ? (p && p.complete ? sx('summaryCompleteSub', 'You finished today\u2019s new notes and reviews.') : sx('summaryPartialSub', 'Come back any time to finish today\u2019s plan.')) : sx('summaryPracticeSub', 'Extra practice done.') }));
   box.appendChild(h('div', { class: 'stats' }, [
-    h('div', { class: 'stat' }, [h('b', { text: s.firstTry + '/' + s.total }), h('span', { text: 'right first try' })]),
-    h('div', { class: 'stat' }, [h('b', { text: String(Object.keys(s.missed).length) }), h('span', { text: 'notes to revisit' })]),
-    h('div', { class: 'stat' }, [h('b', { text: String(streak) }), h('span', { text: 'day streak' })]),
-    h('div', { class: 'stat' }, [h('b', { text: acc + '%' }), h('span', { text: 'first-try score' })]),
+    h('div', { class: 'stat' }, [h('b', { text: s.firstTry + '/' + s.total }), h('span', { text: sx('statFirst', 'right first try') })]),
+    h('div', { class: 'stat' }, [h('b', { text: String(Object.keys(s.missed).length) }), h('span', { text: sx('statRevisit', 'notes to revisit') })]),
+    h('div', { class: 'stat' }, [h('b', { text: String(streak) }), h('span', { text: sx('statStreak', 'day streak') })]),
+    h('div', { class: 'stat' }, [h('b', { text: acc + '%' }), h('span', { text: sx('statScore', 'first-try score') })]),
   ]));
-  box.appendChild(h('button', { class: 'btn accent', id: 'homeBtn', type: 'button', text: 'Back to home', onclick: function () { go('home'); } }));
+  box.appendChild(h('button', { class: 'btn accent', id: 'homeBtn', type: 'button', text: sx('backHome', 'Back to home'), onclick: function () { go('home'); } }));
   app.appendChild(box);
 }
 
@@ -418,17 +514,17 @@ function renderProgress() {
   const learned = ORDER.filter(function (n) { return isLearned(n.id); }).length;
   const t = data.totals, acc = t.answers ? Math.round(100 * t.correct / t.answers) : 0;
   const nextId = (ORDER.filter(function (n) { return !isLearned(n.id); })[0] || {}).id;
-  app.appendChild(h('div', { class: 'head' }, [h('h1', { text: 'Your progress' }), h('p', { text: 'Notes learned, streak and review levels' })]));
+  app.appendChild(h('div', { class: 'head' }, [h('h1', { text: sx('progressTitle', 'Your progress') }), h('p', { text: sx('progressSub', 'Notes learned, streak and review levels') })]));
   app.appendChild(h('div', { class: 'card' }, [
     h('div', { class: 'stats' }, [
-      h('div', { class: 'stat' }, [h('b', { id: 'pStreak', text: String(streak) }), h('span', { text: 'day streak' })]),
-      h('div', { class: 'stat' }, [h('b', { id: 'pBest', text: String(Math.max(data.best || 0, streak)) }), h('span', { text: 'best streak' })]),
-      h('div', { class: 'stat' }, [h('b', { id: 'pLearned', text: learned + '/' + ORDER.length }), h('span', { text: 'notes learned' })]),
-      h('div', { class: 'stat' }, [h('b', { id: 'pAcc', text: acc + '%' }), h('span', { text: 'answers correct' })]),
+      h('div', { class: 'stat' }, [h('b', { id: 'pStreak', text: String(streak) }), h('span', { text: sx('pStreak', 'day streak') })]),
+      h('div', { class: 'stat' }, [h('b', { id: 'pBest', text: String(Math.max(data.best || 0, streak)) }), h('span', { text: sx('pBest', 'best streak') })]),
+      h('div', { class: 'stat' }, [h('b', { id: 'pLearned', text: learned + '/' + ORDER.length }), h('span', { text: sx('pLearned', 'notes learned') })]),
+      h('div', { class: 'stat' }, [h('b', { id: 'pAcc', text: acc + '%' }), h('span', { text: sx('pAcc', 'answers correct') })]),
     ]),
     bar(learned / ORDER.length),
   ]));
-  [['treble', 'Treble clef (middle C and up)'], ['bass', 'Bass clef (middle C and down)']].forEach(function (cl) {
+  [['treble', sx('trebleTitle', 'Treble clef (middle C and up)')], ['bass', sx('bassTitle', 'Bass clef (middle C and down)')]].forEach(function (cl) {
     const g = h('div', { class: 'grid' });
     ORDER.filter(function (n) { return n.clef === cl[0]; }).forEach(function (n) {
       const lv = tileLevel(n);
@@ -437,25 +533,26 @@ function renderProgress() {
     });
     app.appendChild(h('div', { class: 'card' }, [h('h2', { text: cl[1] }), g]));
   });
-  app.appendChild(h('div', { class: 'card' }, [h('p', { class: 'fine', text: 'Grey = not learned yet \u00B7 yellow = new \u00B7 light green = learning \u00B7 dark green = well known. Dashed = next up.' })]));
+  app.appendChild(h('div', { class: 'card' }, [h('p', { class: 'fine', text: sx('legend', 'Grey = not learned yet \u00B7 yellow = new \u00B7 light green = learning \u00B7 dark green = well known. Dashed = next up.') })]));
   const days = h('div', { class: 'days' });
   for (let i = 13; i >= 0; i--) {
     const k = addDays(todayKey(), -i), on = data.days[k] && data.days[k].complete;
     days.appendChild(h('div', { class: 'day' + (on ? ' on' : '') + (i === 0 ? ' today' : ''), 'data-day': k, 'aria-label': k + (on ? ' done' : ''), text: String(keyToDate(k).getDate()) }));
   }
-  app.appendChild(h('div', { class: 'card' }, [h('h2', { text: 'Last 14 days' }), days, h('p', { class: 'fine', text: 'A day counts when its 5 new notes and its reviews are done. The day changes at midnight on this phone.' })]));
+  app.appendChild(h('div', { class: 'card' }, [h('h2', { text: sx('last14', 'Last 14 days') }), days, h('p', { class: 'fine', text: sx('last14Fine', 'A day counts when its 5 new notes and its reviews are done. The day changes at midnight on this phone.') })]));
   app.appendChild(h('div', { class: 'card' }, [
-    h('div', { class: 'toggle' }, [h('span', { text: 'Sound' }), h('button', { class: 'switch' + (data.settings.sound ? ' on' : ''), id: 'soundBtn', type: 'button', 'aria-pressed': String(!!data.settings.sound), text: data.settings.sound ? 'On' : 'Off', onclick: function () { data.settings.sound = !data.settings.sound; saveData(); render(); } })]),
-    h('button', { class: 'btn danger small', id: 'resetBtn', type: 'button', text: 'Reset all progress', onclick: confirmReset }),
-    h('p', { class: 'fine', text: 'Progress is saved only on this phone, in Chrome. To install: Chrome menu \u22EE \u2192 Add to Home screen.' }),
+    h('div', { class: 'toggle' }, [h('span', { text: sx('sound', 'Sound') }), h('button', { class: 'switch' + (data.settings.sound ? ' on' : ''), id: 'soundBtn', type: 'button', 'aria-pressed': String(!!data.settings.sound), text: data.settings.sound ? 'On' : 'Off', onclick: function () { data.settings.sound = !data.settings.sound; saveData(); render(); } })]),
+    sarcButton('sarcBtnSettings'),
+    h('button', { class: 'btn danger small', id: 'resetBtn', type: 'button', text: sx('reset', 'Reset all progress'), onclick: confirmReset }),
+    h('p', { class: 'fine', text: sx('savedFine', 'Progress is saved only on this phone, in Chrome. To install: Chrome menu \u22EE \u2192 Add to Home screen.') }),
   ]));
 }
 function confirmReset() {
   overlay.innerHTML = '';
   overlay.appendChild(h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true' }, [
-    h('h3', { text: 'Reset all progress?' }), h('p', { class: 'fine', text: 'This clears learned notes, streak and history on this phone.' }),
-    h('button', { class: 'btn danger', id: 'confirmReset', type: 'button', text: 'Yes, reset', onclick: function () { data = freshData(); saveData(); state.introDone = {}; go('home'); } }),
-    h('button', { class: 'btn light', id: 'cancelReset', type: 'button', text: 'Cancel', onclick: clearOverlay }),
+    h('h3', { text: sx('resetTitle', 'Reset all progress?') }), h('p', { class: 'fine', text: sx('resetBody', 'This clears learned notes, streak and history on this phone.') }),
+    h('button', { class: 'btn danger', id: 'confirmReset', type: 'button', text: sx('resetYes', 'Yes, reset'), onclick: function () { const keepSarc = isSarc(); data = freshData(); if (keepSarc) data.settings.sarcastic = true; saveData(); state.introDone = {}; go('home'); } }),
+    h('button', { class: 'btn light', id: 'cancelReset', type: 'button', text: sx('resetNo', 'Cancel'), onclick: clearOverlay }),
   ]));
   overlay.hidden = false;
 }
